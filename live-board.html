@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>0xFlow — Live Studio Board</title>
+  <link rel="stylesheet" href="live-board.css" />
+</head>
+<body>
+  <header class="lb-topbar">
+    <div class="lb-brand">
+      <img src="logo.png" alt="0xFlow" class="lb-logo" />
+      <span class="lb-brand-name">0xFlow</span>
+      <span class="lb-brand-sub">Generated results</span>
+      <span id="lbTotalCount" class="lb-count-pill">0</span>
+      <div id="lbEnginePill" class="lb-engine-pill" data-state="idle">
+        <span class="lb-engine-dot" aria-hidden="true"></span>
+        <span id="lbEngineText">Ready</span>
+      </div>
+      <span id="lbSummaryLine" class="lb-inline-meta"></span>
+    </div>
+
+    <div class="lb-controls">
+      <button type="button" id="lbStartBtn" class="lb-btn lb-btn-start" hidden title="Start or resume queue">▶ Start</button>
+      <button type="button" id="lbStopBtn" class="lb-btn lb-btn-stop" disabled title="Stop running queue">■ Stop</button>
+
+      <select id="lbFilterSelect" class="lb-select" aria-label="Filter results" title="Filter cards">
+        <option value="all">All</option>
+        <option value="running">Active</option>
+        <option value="done">Done</option>
+        <option value="error">Errors</option>
+      </select>
+
+      <div class="lb-density" role="group" aria-label="Card size">
+        <button type="button" class="lb-size-btn" data-size="sm" title="Compact cards">−</button>
+        <button type="button" class="lb-size-btn is-active" data-size="md" title="Standard dense grid">⊞</button>
+        <button type="button" class="lb-size-btn" data-size="lg" title="Large cards">+</button>
+      </div>
+
+      <button type="button" id="lbRetryBtn" class="lb-icon-tool" disabled title="Retry failed prompts">↻</button>
+      <button type="button" id="lbClearBtn" class="lb-icon-tool" title="Clear preview cache">🗑</button>
+      <button type="button" id="lbSelectAllBtn" class="lb-icon-tool" hidden title="Select / deselect all completed">☑</button>
+      <button type="button" id="lbDownloadAllBtn" class="lb-btn lb-btn-primary" disabled>↓ Download all</button>
+    </div>
+
+    <div class="lb-top-progress" aria-hidden="true"><div id="lbProgressFill" class="lb-top-progress-fill"></div></div>
+  </header>
+
+  <main class="lb-main">
+    <div id="lbEmpty" class="lb-empty">
+      <div class="lb-empty-orb" aria-hidden="true">0x</div>
+      <h2>Live Results Board Ready</h2>
+      <p>Start a batch in the <strong>0xFlow</strong> side panel using <strong>0xLabs Cloud Max Speed</strong> (up to 14× parallel) or any Web Mode engine. Every running timer, image, and 10s video streams right into this grid.</p>
+    </div>
+    <div id="lbGrid" class="lb-grid" data-size="md" aria-live="polite"></div>
+  </main>
+
+  <dialog id="lbLightbox" class="lb-lightbox" aria-labelledby="lbModalTitle">
+    <div class="lb-modal-head">
+      <div class="lb-modal-meta">
+        <strong id="lbModalTitle">#1</strong>
+        <span id="lbModalBadge" class="lb-modal-chip"></span>
+      </div>
+      <div class="lb-modal-actions">
+        <button type="button" id="lbModalPrev" class="lb-btn lb-btn-ghost" title="Previous">←</button>
+        <button type="button" id="lbModalNext" class="lb-btn lb-btn-ghost" title="Next">→</button>
+        <button type="button" id="lbModalCopy" class="lb-btn">Copy prompt</button>
+        <button type="button" id="lbModalDownload" class="lb-btn lb-btn-primary">↓ Download</button>
+        <button type="button" id="lbModalClose" class="lb-btn lb-btn-ghost" aria-label="Close">×</button>
+      </div>
+    </div>
+    <div id="lbModalStage" class="lb-modal-stage"></div>
+    <p id="lbModalPrompt" class="lb-modal-prompt"></p>
+  </dialog>
+
+  <div id="lbToast" class="lb-toast" role="status" hidden></div>
+
+  <script src="live-board.js"></script>
+</body>
+</html>

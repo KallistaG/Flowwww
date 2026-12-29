@@ -1,0 +1,17 @@
+/*! Inter only for the bold titles at the top of the panel (owner 2026-11-28: "only change the bold one", "the bold
+   looks good on top"): the 0xFlow title, the Web Mode / 0xLabs Cloud cards and the PLATFORM label. Every other text
+   keeps the panel's old font. A separate family name is used so nothing else picks it up.
+   Inter 4.1, SIL Open Font License 1.1 (assets/fonts/Inter-LICENSE.txt), official release github.com/rsms/inter. */
+@font-face {
+  font-family: "0xFlow Inter";
+  src: url("assets/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+.brand-copy h1,
+.speed-mode-head,
+.speed-mode-pill,
+.platform-field > .platform-label {
+  font-family: "0xFlow Inter", "Segoe UI", Arial, sans-serif;
+}
