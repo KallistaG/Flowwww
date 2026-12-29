@@ -4,6 +4,8 @@
  
 let usageState = null, usageFetchedAt = 0, usageWarnedOffline = false;
 let usageOffline = false, usageRefreshPending;
+// Local build: no generation caps. Everything is unlimited on this browser.
+const LOCAL_USAGE = {plan: 'pro', unlimited: true, used: 0, limit: 0, remaining: 0, banned: false, blocked: false, resetsAt: null};
 const USAGE_OFFLINE_MESSAGE = "Can't reach the 0xFlow server. Check your internet, or allow api.0xflow.app in your antivirus / firewall.";
 
 async function usageConnection() {
@@ -57,52 +59,9 @@ function showUsageOffline() {
 }
 
 async function checkQueueConnection() {
-  const paused = {ok: false, message: QUEUE_CHECK_MESSAGE, retry: true};
-  let config = await usageConnection();
-  if (!config) {
-    try { await connectCloudRepair(); }
-    catch (error) {
-      if (usageCopyBlocked(error)) {
-        await rememberCopyBlock();
-        return {ok: false, message: COPY_BLOCKED_MESSAGE};
-      }
-      return paused;
-    }
-    config = await usageConnection();
-    if (!config) return paused;
-  }
-  let result;
-  try { result = await remoteRepairRequest(config, '/usage/generations'); }
-  catch (error) { if (usageCopyBlocked(error)) result = error; }
-  try {
-    const current = await usageConnection();
-    if (!current || current.remoteRepairUrl !== config.remoteRepairUrl || current.remoteRepairToken !== config.remoteRepairToken) return paused;
-    if (usageCopyBlocked(result)) {
-      await rememberCopyBlock();
-      return {ok: false, message: COPY_BLOCKED_MESSAGE};
-    }
-    if (result?.status === 401 || result?.status === 403) {
-      await chrome.storage.local.remove(QUEUE_CHECK_STORAGE).catch(() => {});
-      return paused;
-    }
-    if (result?.status === 200 && typeof result.body?.used === 'number') {
-      showUsageAnswer(result.body);
-      if (result.body.banned) {
-        await chrome.storage.local.remove(QUEUE_CHECK_STORAGE).catch(() => {});
-        return {ok: false, message: 'This account is blocked, so it cannot generate. If you think this is a mistake, contact support on Discord.'};
-      }
-      if (await rememberQueueCheck(current, result.body)) return {ok: true};
-    }
-     
-    if (!result || result.status >= 500 || result.status === 429) {
-      const saved = (await chrome.storage.local.get(QUEUE_CHECK_STORAGE))[QUEUE_CHECK_STORAGE];
-      const age = Date.now() - saved?.checkedAt;
-      if (saved && Number.isSafeInteger(saved.serverTime) && age >= 0 && age < QUEUE_CHECK_TTL
-          && saved.key === await queueConnectionKey(current)) return {ok: true};
-    }
-  } catch {}
-  return paused;
+  return {ok: true};
 }
+
 
 async function usageQueueCheck() {
   if (!queueCheckPending) queueCheckPending = checkQueueConnection().finally(() => { queueCheckPending = null; });
@@ -116,109 +75,39 @@ async function usageRefresh(force = false) {
 }
 
 async function fetchUsage() {
-  let config = await usageConnection();
-  try {
-    if (!config && typeof connectCloudRepair === 'function') {
-      await connectCloudRepair();
-      config = await usageConnection();
-    }
-    if (!config || typeof remoteRepairRequest !== 'function') {
-      showUsageOffline();
-      return usageState?.blocked ? usageState : null;
-    }
-    const response = await remoteRepairRequest(config, '/usage/generations');
-    if (usageCopyBlocked(response)) return rememberCopyBlock();
-    if (response.status === 200 && typeof response.body?.used === 'number') {
-      showUsageAnswer(response.body);
-      try {
-        if (response.body.banned) await chrome.storage.local.remove(QUEUE_CHECK_STORAGE);
-        else await rememberQueueCheck(config, response.body);
-      } catch {}
-    } else if (response.status >= 500 || response.status === 429) {
-      showUsageOffline();
-    }
-    return usageState;
-  } catch (error) {
-    if (usageCopyBlocked(error)) return rememberCopyBlock();
-    showUsageOffline();
-    return usageState?.blocked ? usageState : null;
-  }
+  return showUsageAnswer(LOCAL_USAGE);
 }
+
 
  
 async function usageAllowsNext(inFlight = 0) {
-  if (typeof settings !== 'undefined' && settings?.platform === 'oxlabs') return {ok: true};
-  const s = await usageRefresh(false);
-  if (!s) {
-    if (!usageWarnedOffline && typeof log === 'function') { usageWarnedOffline = true; log('Free plan counter unavailable (cloud not connected); generating without the daily check.'); }
-    return {ok: true};
-  }
-  if (s.blocked) {
-    return {ok: false, reason: 'this copy of 0xFlow is not the official extension',
-      message: COPY_BLOCKED_MESSAGE};
-  }
-   
-   
-  if (s.banned) {
-    return {ok: false, reason: 'this account is blocked',
-      message: 'This account is blocked, so it cannot generate. If you think this is a mistake, contact support on Discord.'};
-  }
-  if (s.unlimited) return {ok: true};
-  if (s.used + inFlight < s.limit) return {ok: true};
-  const resets = new Date(s.resetsAt).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
-  return {ok: false, reason: `free plan daily limit (${s.limit} generations) reached`,
-    message: `Free plan: ${s.limit} of ${s.limit} generations used today. Upgrade to Pro for no daily limit, or continue after ${resets}. The remaining prompts stay in the queue.`};
+  return {ok: true};
 }
+
 
  
 async function usageRecordSaved(item) {
-  if (!item || item.usageCounted) return;
-  if (item.platform === 'oxlabs' || (typeof settings !== 'undefined' && settings?.platform === 'oxlabs')) return;
-  item.usageCounted = true;
-  const c = await usageConnection();
-  if (!c || typeof remoteRepairRequest !== 'function') return;
-  try {
-    const r = await remoteRepairRequest(c, '/usage/generations', {count: Math.min(4, 1 + (Array.isArray(item.extraOutputs) ? item.extraOutputs.length : 0)), source: item.builderProjectId ? 'builder' : 'queue', platform: settings?.platform || 'flow'});
-    if (r.status === 200 && r.body) showUsageAnswer(r.body);
-  } catch {}
+  if (item) item.usageCounted = true;
 }
+
 
  
  
  
 let featureState = null, featureFetchedAt = 0, usageNudge = '';
 async function featureAllowance(force = false) {
-  if (!force && featureState && Date.now() - featureFetchedAt < 30000) return featureState;
-  const c = await usageConnection();
-  if (!c || typeof remoteRepairRequest !== 'function') return null;
-  try {
-    const r = await remoteRepairRequest(c, '/usage/features');
-    if (r.status === 200 && r.body?.sheets) { featureState = r.body; featureFetchedAt = Date.now(); renderUsageLine(); }
-    return r.status === 200 ? featureState : null;
-  } catch { return null; }
+  return null;
 }
+
 async function featureRecord(feature, count = 1) {
-  const c = await usageConnection();
-  if (!c || typeof remoteRepairRequest !== 'function') return;
-  try {
-    const r = await remoteRepairRequest(c, '/usage/features', {feature, count});
-    if (r.status === 200 && r.body?.sheets) { featureState = r.body; featureFetchedAt = Date.now(); renderUsageLine(); }
-  } catch {}
 }
+
  
  
 async function featureTake(feature, run) {
-  const c = await usageConnection();
-  if (!c || typeof remoteRepairRequest !== 'function') return {ok: false, signIn: true, message: 'Sign in at the top of the panel first (Google or Discord) to use this.'};
-  let r;
-  try { r = await remoteRepairRequest(c, '/usage/features', {feature, run}); }
-  catch { return {ok: true, offline: true}; }    
-  if (r.status === 200) { if (r.body?.sheets) { featureState = r.body; featureFetchedAt = Date.now(); } return {ok: true}; }
-  if (r.status === 429 && r.body?.code === 'FEATURE_LIMIT') return {ok: false, limit: true, message: r.body.error};
-  if (r.status === 401) return {ok: false, signIn: true, message: 'Sign in at the top of the panel first (Google or Discord) to use this.'};
-  if (r.status === 403) return {ok: false, message: r.body?.error || 'This account cannot use this.'};
-  return {ok: true, offline: true};    
+  return {ok: true};
 }
+
  
 let sheetsPopupPending = false;
 function finishSheetAllowance() {
@@ -227,45 +116,10 @@ function finishSheetAllowance() {
   upgradeNudge(sheetsNudge(0));
 }
 async function requestSheetPlans(groups, options, allowSignIn = true) {
-  const prompts = [];
-  let config = await usageConnection();
-  if (!config) {
-    try { await connectCloudRepair(); config = await usageConnection(); } catch {}
-  }
-  if (!config) return prompts;
-
-  for (const group of groups) {
-    const body = {...options, groups: [group.entries]};
-    const bytes = new TextEncoder().encode(JSON.stringify([group.key, body]));
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    body.requestId = Array.from(digest, n => n.toString(16).padStart(2, '0')).join('');
-    const send = () => remoteRepairRequest(config, '/sheets/plan', body);
-    const result = await send().catch(() => send().catch(() => null));
-    if (result?.body?.sheets) {
-      featureState = {...featureState, plan: globalThis.FlowGoogleSignIn?.current?.()?.plan || featureState?.plan, sheets: result.body.sheets};
-      renderUsageLine();
-    }
-    if (result?.status === 200 && Array.isArray(result.body?.prompts) && typeof result.body.prompts[0] === 'string' && result.body.prompts.length === 1) {
-      prompts.push(result.body.prompts[0]);
-      continue;
-    }
-    if (allowSignIn && result?.status === 401 && result.body?.code === 'SIGN_IN_REQUIRED') {
-      const signedIn = await globalThis.FlowGoogleSignIn?.showSignInPopup?.({eyebrow: 'STORYBOARD SHEETS',
-        title: 'Sign in to make storyboard sheets', text: 'Sign in with Google or Discord to use your monthly storyboard allowance.',
-        benefits: [['Free', '5 storyboard sheets per month'], ['Pro', 'Unlimited storyboard sheets']]});
-      if (signedIn && !prompts.length) return requestSheetPlans(groups, options, false);
-    } else if (result?.status === 429 && result.body?.code === 'FEATURE_LIMIT') {
-      if (prompts.length) {
-        sheetsPopupPending = true;
-        if (typeof log === 'function') log('The remaining storyboard prompts will run as single images.');
-      } else upgradeNudge(sheetsNudge(0));
-    } else if (typeof log === 'function') {
-      log('Storyboard sheet planning is unavailable. The remaining prompts will run as single images.');
-    }
-    break;
-  }
-  return prompts;
+  // Storyboard sheet planning needs the 0xFlow server; without it prompts run as single images.
+  return [];
 }
+
 const PRO_PITCH = 'Pro: unlimited storyboard sheets, AI upscale and the Overnight Factory.';
  
  
@@ -291,10 +145,8 @@ const upgradePopupShown = {};
  
 let repairLimitUntil = 0;
 function repairLimitReached(message) {
-  repairLimitUntil = (Math.floor((Date.now() + 8 * 3600000) / 86400000) + 1) * 86400000 - 8 * 3600000;
-  upgradeNudge(message, 'repairs');
-  renderUsageLine();
 }
+
 function upgradeNudge(text, kind = 'sheets') {
   usageNudge = text;
   if (typeof log === 'function') log(text);
