@@ -31,7 +31,8 @@
     "http://127.0.0.1/*",
     "https://chatgpt.com/*",
     "https://*.oaiusercontent.com/*",
-    "https://repair.corethea.com/*"
+    "https://repair.corethea.com/*",
+    "https://api.0xflow.app/*"
   ],
   "icons": {
     "16": "icon16.png",
