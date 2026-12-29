@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>0xFlow · DUBME</title>
+  <link rel="stylesheet" href="../fonts.css">
+  <link rel="stylesheet" href="dubme.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../icon48.png" alt="" class="brand-logo" width="32" height="32">
+      <div class="brand-copy">
+        <div class="brand-row">
+          <h1 class="brand-title">DUBME</h1>
+          <span class="badge">0xFLOW</span>
+        </div>
+        <p class="muse-note">Uses your own Muse account (muse.ai). Muse must be signed in.</p>
+      </div>
+    </div>
+    <div class="top-meta">
+      <span id="statusChip" class="chip" data-tone="idle">Ready</span>
+    </div>
+  </header>
+
+  <div id="hostBanner" class="host-banner" role="alert" hidden></div>
+
+  <main class="workspace">
+    <section class="panel setup-panel" aria-label="Dub setup">
+      <div class="panel-head">
+        <h2 class="panel-title">New dub</h2>
+        <span class="muted">MP4, MOV, WebM · max 3 min · 200 MB</span>
+      </div>
+
+      <div id="videoDrop" class="drop-zone" role="region" aria-label="Video upload">
+        <input id="videoInput" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
+        <div id="dropEmpty" class="drop-empty">
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+              <path d="M12 18v3"/>
+              <path d="M8 21h8"/>
+            </svg>
+          </div>
+          <strong>Drop a video here</strong>
+          <small>MP4, MOV, or WebM up to 3 minutes (200 MB max)</small>
+          <button id="chooseVideoBtn" type="button" class="ghost">Choose video</button>
+        </div>
+
+        <div id="fileCard" class="file-card" hidden>
+          <div class="file-icon" aria-hidden="true">▶</div>
+          <div class="file-info">
+            <strong id="fileName" class="file-name"></strong>
+            <div class="file-meta">
+              <span id="fileDuration"></span>
+              <span class="dot" aria-hidden="true">·</span>
+              <span id="fileSize"></span>
+            </div>
+          </div>
+          <div class="file-actions">
+            <button id="replaceVideoBtn" type="button" class="ghost small">Change</button>
+            <button id="clearVideoBtn" type="button" class="ghost small" aria-label="Remove selected video">×</button>
+          </div>
+        </div>
+      </div>
+
+      <label class="field" for="languageSelect">
+        <span>Target language</span>
+        <select id="languageSelect" name="language"></select>
+      </label>
+
+      <div class="action-row">
+        <button id="startBtn" type="button" class="primary" disabled>Start dub</button>
+        <button id="cancelBtn" type="button" class="ghost danger" hidden>Cancel</button>
+      </div>
+      <p class="approval-note">Start approves Muse to analyse, voice, and render your video.</p>
+      <p id="setupMessage" class="setup-message" role="status" aria-live="polite"></p>
+
+      <div class="divider"></div>
+
+      <section id="historySection" class="history-section" aria-label="Past jobs">
+        <div class="panel-head">
+          <h2 class="panel-title">Past jobs</h2>
+          <span id="historyCount" class="muted">0</span>
+        </div>
+        <div id="historyList" class="history-list">
+          <p class="empty-hint">No dubbing jobs yet.</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="panel stage-panel" aria-label="Job progress and output">
+      <div class="panel-head">
+        <div class="active-head">
+          <h2 id="activeTitle" class="panel-title">Progress</h2>
+          <span id="activeLangChip" class="chip small" hidden></span>
+          <span id="linesBadge" class="chip small" hidden></span>
+        </div>
+        <span id="liveStepText" class="muted">Pick a video and language to start.</span>
+      </div>
+
+      <ol id="stepList" class="step-list" aria-label="Dubbing steps">
+        <li class="step" data-step="muse_ready" data-state="pending"><span class="step-dot"></span><span class="step-label">Muse tab ready</span></li>
+        <li class="step" data-step="uploading" data-state="pending"><span class="step-dot"></span><span class="step-label">Uploading</span></li>
+        <li class="step" data-step="installing" data-state="pending"><span class="step-dot"></span><span class="step-label">Installing skill</span></li>
+        <li class="step" data-step="analyzing" data-state="pending"><span class="step-dot"></span><span class="step-label">Writing lines</span></li>
+        <li class="step" data-step="voicing" data-state="pending"><span class="step-dot"></span><span class="step-label">Voicing</span></li>
+        <li class="step" data-step="rendering" data-state="pending"><span class="step-dot"></span><span class="step-label">Rendering</span></li>
+        <li class="step" data-step="downloading" data-state="pending"><span class="step-dot"></span><span class="step-label">Downloading</span></li>
+      </ol>
+
+      <section id="errorCard" class="error-card" role="alert" hidden>
+        <div class="error-copy">
+          <strong>Dub could not finish</strong>
+          <p id="errorText"></p>
+        </div>
+        <button id="retryBtn" type="button" class="primary small">Retry</button>
+      </section>
+
+      <section id="resultCard" class="result-card" aria-label="Finished dub" hidden>
+        <div class="result-head">
+          <h3 class="panel-title">Dubbed video ready</h3>
+          <span id="resultFolderHint" class="muted">Saved to 0xFlow DUBME</span>
+        </div>
+
+        <div class="preview-box">
+          <video id="resultVideo" controls playsinline></video>
+          <p id="previewFallback" class="preview-fallback" hidden>Preview is unavailable in this window — use the buttons below to open your saved MP4s.</p>
+        </div>
+
+        <div class="result-actions">
+          <button id="openHqBtn" type="button" class="primary small">Open HQ</button>
+          <button id="openLightBtn" type="button" class="ghost small">Open light</button>
+          <button id="showFolderBtn" type="button" class="ghost small">Show in folder</button>
+        </div>
+
+        <div id="changedSection" class="changed-section">
+          <div class="changed-head">
+            <strong>Changed lines</strong>
+            <span id="changedCount" class="muted">0</span>
+          </div>
+          <ul id="changedLinesList" class="changed-list"></ul>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script type="module" src="dubme.mjs"></script>
+</body>
+</html>
