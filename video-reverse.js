@@ -1353,7 +1353,12 @@
    
   async function loadInstructions(runId = '', options = {}, series = null) {
     if (typeof remoteRepairRequest !== 'function') throw Error('Cloud connection is not loaded on this page.');
-    const connection = await chrome.storage.local.get(['remoteRepairUrl', 'remoteRepairToken']);
+    let connection = await chrome.storage.local.get(['remoteRepairUrl', 'remoteRepairToken']);
+    if (!connection.remoteRepairToken || !connection.remoteRepairUrl) {
+      if (typeof connectCloudRepair !== 'function') throw Error('Cloud connection is not loaded on this page.');
+      try { await connectCloudRepair(); } catch (e) { throw Error('Cloud repair could not connect: ' + (e?.message || e)); }
+      connection = await chrome.storage.local.get(['remoteRepairUrl', 'remoteRepairToken']);
+    }
     if (!connection.remoteRepairToken || !connection.remoteRepairUrl) throw Error('Connect cloud repair in the Auto-Fix tab first to use Video → Story.');
     let result;
      

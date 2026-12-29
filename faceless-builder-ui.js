@@ -112,6 +112,7 @@
     dialog.append(heading,el('p','Check your internet connection. If it’s working, the AI Story server may be restarting, so please try again in a minute. New stories and idea suggestions need this connection; your saved projects stay safe on this device.'),actions);
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();ok.focus();
   }
+  async function ensureCloudRepairToken(){let c=await chrome.storage.local.get(['remoteRepairUrl','remoteRepairToken']);if(!c.remoteRepairToken||!c.remoteRepairUrl){if(typeof connectCloudRepair!=='function')throw Error('Cloud connection is not loaded on this page.');try{await connectCloudRepair();}catch(e){throw Error('Cloud repair could not connect: '+(e?.message||e));}c=await chrome.storage.local.get(['remoteRepairUrl','remoteRepairToken']);}return c;}
   async function request(route,payload){
     if(payload?.setup)payload={...payload,setup:B.compatibleLanguageSetup(payload.setup)};
     if(route==='/builder/jobs'&&payload!==undefined&&!payload.factoryRunId){
@@ -119,7 +120,7 @@
       const account=window.FlowGoogleSignIn?.current?.();
       if(account?.signedIn&&account.builder?.remaining===0)throw Error('Daily builder limit reached. Your story allowance is used up. New stories and idea suggestions are unavailable until it resets.');
     }
-    const connection=await chrome.storage.local.get(['remoteRepairUrl','remoteRepairToken']);
+    const connection=await ensureCloudRepairToken();
     if(!connection.remoteRepairToken||!connection.remoteRepairUrl)throw Error('Connect cloud repair in the Auto-Fix tab first to use AI Story.');
      
      
