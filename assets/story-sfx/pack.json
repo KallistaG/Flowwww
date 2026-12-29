@@ -1,0 +1,15 @@
+{
+  "sounds": {
+    "footsteps": "footsteps.mp3",
+    "door": "door.mp3",
+    "rain": "rain.mp3",
+    "thunder": "thunder.mp3",
+    "impact": "impact.mp3",
+    "glass": "glass.mp3",
+    "notification": "notification.mp3",
+    "whoosh": "whoosh.mp3",
+    "sting": "sting.mp3",
+    "heartbeat": "heartbeat.mp3"
+  },
+  "source": "Synthesized by tools/make-story-sfx.mjs (0xFlow original, no recordings)."
+}
