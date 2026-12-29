@@ -5,9 +5,24 @@ function cloudRandomKey() {
 }
 let cloudConnectionPending;
 async function connectCloudRepair() {
-  throw Error('Cloud repair is turned off in this local build.');
+  if (cloudConnectionPending) return cloudConnectionPending;
+  cloudConnectionPending = (async () => {
+    const stored = await chrome.storage.local.get(['cloudInstallationSecret']);
+    const installationSecret = stored.cloudInstallationSecret || cloudRandomKey();
+     
+    await chrome.storage.local.set({cloudInstallationSecret: installationSecret});
+    const response = await repairFetch(CLOUD_REPAIR_URL + '/access/register', {method: 'POST', redirect: 'error',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({installationSecret}), signal: AbortSignal.timeout(20000)});
+     
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw Object.assign(Error(result.error || `Cloud repair connection failed (HTTP ${response.status}). Try again in a few minutes.`), {status: response.status});
+    if (typeof result.token !== 'string' || result.token.length < 32 || !result.account) throw Error('Invalid cloud repair connection');
+    await chrome.storage.local.set({remoteRepairUrl: CLOUD_REPAIR_URL, remoteRepairToken: result.token,
+      repairTransport: 'remote', cloudAccessToken: result.token, cloudAccessExpires: result.expires});
+    return result;
+  })();
+  try { return await cloudConnectionPending; } finally { cloudConnectionPending = null; }
 }
-
 async function renewCloudRepair(config) {
   const stored = await chrome.storage.local.get(['cloudAccessToken', 'cloudInstallationSecret']);
    
@@ -22,7 +37,7 @@ async function refreshCloudAllowance() {
   try {
     const config = await chrome.storage.local.get(['remoteRepairUrl', 'remoteRepairToken']);
     if (!config.remoteRepairToken) {
-      $('cloudRepairAllowance').textContent = 'Cloud repair is turned off in this local build.';
+      $('cloudRepairAllowance').textContent = 'Connect once to receive your free daily repair allowance. No login required.';
       if ($('cloudRepairMemory')) $('cloudRepairMemory').hidden = true;
       return;
     }
